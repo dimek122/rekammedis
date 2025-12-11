@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>SIRS Esa Unggul</title>
+  <style>
+    :root {
+      --primary: #0b5f90;
+      --secondary: #0e8bd3;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --muted: #667085;
+      --ok: #118a0b;
+      --warn: #c97a10;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    header .period { font-size: 14px; opacity: 0.9; }
+    .app {
+      max-width: 1200px; margin: 24px auto; padding: 0 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid #e6e6e6; border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 2px rgba(16,24,40,0.05);
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    .col-2 { grid-column: span 2; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 14px;
+      background: #fff;
+    }
+    input[readonly] { background: #f9fafb; color: #667085; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      padding: 10px 14px; border: 1px solid transparent; border-radius: 8px; background: var(--primary); color: #fff;
+      font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: #fff; color: var(--primary); border-color: var(--primary); }
+    button.warn { background: var(--warn); }
+    button.ok { background: var(--ok); }
+    nav.tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    nav.tabs button {
+      background: #fff; color: var(--primary); border-color: var(--primary);
+    }
+    nav.tabs button.active { background: var(--primary); color: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      border-bottom: 1px solid #eee; text-align: left; padding: 10px;
+      font-size: 13px;
+    }
+    th { background: #f9fafb; font-weight: 600; color: #344054; }
+    .login {
+      max-width: 420px; margin: 60px auto; padding: 24px;
+    }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .footer { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: right; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hidden { display: none !important; }
+
+    #notifSuccess {
+  position: fixed; top: 20px; right: 20px;
+  background: #118a0b; color: #fff;
+  padding: 12px 16px; border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  opacity: 0; transform: translateY(-20px);
+  transition: all 0.4s ease;
+  z-index: 9999;
+}
+#notifSuccess.show {
+  opacity: 1; transform: translateY(0);
+}
+  </style>
+</head>
+<body>
+  <div id="notifSuccess">Data pasien berhasil disimpan!</div>
+<header>
+  <h1>SIRS Esa Unggul</h1>
+  <div class="period">Periode: <span id="periodYear"></span></div>
+</header>
+
+<div id="loginView" class="login card">
+  <h2 style="margin-top:0">Masuk</h2>
+  <p class="muted">Gunakan akun internal. Contoh: username: admin, password: admin.</p>
+  <div class="grid">
+    <div class="col-12">
+      <label>Username</label>
+      <input type="text" id="loginUsername" placeholder="Masukkan username" />
+    </div>
+    <div class="col-12">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="Masukkan password" />
+    </div>
+    <div class="col-12 actions">
+      <button id="btnLogin">Masuk</button>
+    </div>
+  </div>
+</div>
+
+<div id="appView" class="app hidden">
+  <div class="flex-between" style="margin-bottom:12px">
+    <nav class="tabs" id="tabs">
+      <button data-tab="input" class="active">Input Data Pasien</button>
+      <button data-tab="stored">Data Pasien Tersimpan</button>
+      <button data-tab="rl4a">Laporan RL 4a</button>
+      <button data-tab="rl53">Laporan RL 5.3</button>
+    </nav>
+    <div class="actions">
+      <button class="secondary" id="btnLogout">Keluar</button>
+    </div>
+  </div>
+
+  <!-- Input Data Pasien -->
+  <section id="tab-input" class="card">
+    <h3 style="margin-top:0;margin-bottom:12px">Form input data pasien</h3>
+    <div class="grid">
+      <div class="col-4">
+        <label>No Rekam Medis</label>
+        <input type="text" id="rm" placeholder="Contoh: RM-2025-0001" />
+      </div>
+      <div class="col-4">
+        <label>Nama Pasien</label>
+        <input type="text" id="nama" placeholder="Nama lengkap pasien" />
+      </div>
+      <div class="col-4">
+        <label>Tanggal Lahir</label>
+        <input type="date" id="tglLahir" />
+      </div>
+
+      <div class="col-3">
+        <label>Jenis Kelamin</label>
+        <select id="jk">
+          <option value="">-- Pilih --</option>
+          <option>Laki-laki</option>
+          <option>Perempuan</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Usia (tahun) - Otomatis</label>
+        <input type="number" id="usia" readonly />
+      </div>
+      <div class="col-6">
+        <label>Pilih Diagnosa ICD-10</label>
+        <select id="diagnosaSelect">
+          <option value="">-- Pilih Diagnosa --</option>
+        </select>
+      </div>
+
+      <div class="col-3">
+        <label>Kode ICD-10 - Otomatis</label>
+        <input type="text" id="kodeIcd" readonly />
+      </div>
+      <div class="col-3">
+        <label>Kode DTD - Otomatis</label>
+        <input type="text" id="kodeDtd" readonly />
+      </div>
+      <div class="col-6">
+        <label>Diagnosa Utama - Otomatis</label>
+        <input type="text" id="diagnosaUtama" readonly />
+      </div>
+
+      <div class="col-3">
+        <label>Tanggal Masuk</label>
+        <input type="date" id="tglMasuk" />
+      </div>
+      <div class="col-3">
+        <label>Tanggal Keluar</label>
+        <input type="date" id="tglKeluar" />
+      </div>
+      <div class="col-3">
+        <label>Tipe Pasien</label>
+        <select id="tipePasien">
+          <option value="">-- Pilih --</option>
+          <option>Rawat Jalan</option>
+          <option>Rawat Inap</option>
+          <option>IGD</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Status</label>
+        <select id="status">
+          <option value="">-- Pilih --</option>
+          <option>Baru</option>
+          <option>Lama</option>
+          <option>Rujukan</option>
+        </select>
+      </div>
+
+      <div class="col-3">
+        <label>Kecamatan</label>
+        <input type="text" id="kecamatan" placeholder="Contoh: Labuapi" />
+      </div>
+      <div class="col-3">
+        <label>Ruangan</label>
+        <input type="text" id="ruangan" placeholder="Nama ruangan / poli" />
+      </div>
+      <div class="col-3">
+        <label>Kelas</label>
+        <select id="kelas">
+          <option value="">-- Pilih --</option>
+          <option>VIP</option>
+          <option>Kelas I</option>
+          <option>Kelas II</option>
+          <option>Kelas III</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>DPJP</label>
+        <input type="text" id="dpjp" placeholder="Nama dokter penanggung jawab" />
+      </div>
+
+      <div class="col-3">
+        <label>Jenis Pelanggan</label>
+        <select id="jenisPelanggan">
+          <option value="">-- Pilih --</option>
+          <option>Umum</option>
+          <option>BPJS</option>
+          <option>Asuransi</option>
+          <option>Perusahaan</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Tindakan</label>
+        <input type="text" id="tindakan" placeholder="Contoh: Nebulizer, Operasi, dsb." />
+      </div>
+      <div class="col-3">
+        <label>Jenis Tindakan</label>
+        <select id="jenisTindakan">
+          <option value="">-- Pilih --</option>
+          <option>Operatif</option>
+          <option>Non-Operatif</option>
+          <option>Penunjang</option>
+          <option>Rehabilitasi</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Kondisi Pulang</label>
+        <select id="kondisiPulang">
+          <option value="">-- Pilih --</option>
+          <option>Sembuh</option>
+          <option>Membaik</option>
+          <option>Dirujuk</option>
+          <option>Meninggal</option>
+        </select>
+      </div>
+
+      <div class="col-3">
+        <label>Jenis Kunjungan</label>
+        <select id="jenisKunjungan">
+          <option value="">-- Pilih --</option>
+          <option>Baru</option>
+          <option>Lama</option>
+          <option>Kontrol</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button id="btnSimpan" class="ok">Simpan data</button>
+      <button id="btnReset" class="secondary">Reset</button>
+    </div>
+    <div class="footer">Data tersimpan otomatis ke perangkat ini (localStorage).</div>
+  </section>
+
+  <!-- Data Pasien Tersimpan -->
+  <section id="tab-stored" class="card hidden">
+    <h3 style="margin-top:0;margin-bottom:12px">Data pasien tersimpan</h3>
+    <div class="actions" style="margin-bottom:8px">
+      <button class="secondary" id="btnRefresh">Refresh</button>
+      <button class="warn" id="btnHapusSemua">Hapus semua</button>
+    </div>
+    <table id="tblStored">
+      <thead>
+        <tr>
+          <th>No RM</th><th>Nama</th><th>JK</th><th>Usia</th>
+          <th>Diagnosa</th><th>ICD</th><th>DTD</th><th>Masuk</th><th>Keluar</th>
+          <th>Tipe</th><th>Status</th><th>Kecamatan</th><th>Ruangan</th><th>Kelas</th>
+          <th>DPJP</th><th>Jenis Pelanggan</th><th>Tindakan</th><th>Jenis Tindakan</th>
+          <th>Kondisi Pulang</th><th>Jenis Kunjungan</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- Laporan RL 4a -->
+  <section id="tab-rl4a" class="card hidden">
+    <h3 style="margin-top:0;margin-bottom:12px">Laporan RL 4a</h3>
+    <p class="muted">Ringkasan morbiditas berdasarkan ICD-10 (contoh kolom). Sesuaikan bila diperlukan.</p>
+    <div class="actions" style="margin-bottom:8px">
+      <button id="btnExportRL4a">Export RL 4a (CSV)</button>
+    </div>
+    <table id="tblRL4a">
+      <thead>
+        <tr>
+          <th>Kode ICD-10</th><th>Nama Diagnosa</th><th>Kode DTD</th>
+          <th>Rawat Jalan</th><th>Rawat Inap</th><th>IGD</th><th>Total</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- Laporan RL 5.3 -->
+  <section id="tab-rl53" class="card hidden">
+    <h3 style="margin-top:0;margin-bottom:12px">Laporan RL 5.3</h3>
+    <p class="muted">Ringkasan tindakan/prosedur (contoh kolom). Sesuaikan bila diperlukan.</p>
+    <div class="actions" style="margin-bottom:8px">
+      <button id="btnExportRL53">Export RL 5.3 (CSV)</button>
+    </div>
+    <table id="tblRL53">
+      <thead>
+        <tr>
+          <th>Jenis Tindakan</th><th>Tindakan</th><th>Rawat Jalan</th><th>Rawat Inap</th><th>IGD</th><th>Total</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+  // Periode tahun realtime
+  document.getElementById('periodYear').textContent = new Date().getFullYear();
+
+  // ---- Database ICD-10 & DTD (dari file Anda) ----
+  // Anda dapat menambah isi array ini setelah kirim daftar lengkap.
+  const icdDatabase = [
+    { icd: 'A00.0', dtd: 'DTD-001', name: 'Kolera karena Vibrio cholerae 01, biovar cholerae' },
+    { icd: 'A00.1', dtd: 'DTD-001', name: 'Kolera karena Vibrio cholerae 01, biovar eltor' },
+    { icd: 'A00.9', dtd: 'DTD-001', name: 'Kolera, tidak spesifik' },
+    { icd: 'A01.0', dtd: 'DTD-002', name: 'Demam tifoid' },
+    { icd: 'A01.1', dtd: 'DTD-002', name: 'Demam paratifoid A' },
+    { icd: 'A01.2', dtd: 'DTD-002', name: 'Demam paratifoid B' },
+    { icd: 'A01.3', dtd: 'DTD-002', name: 'Demam paratifoid C' },
+    { icd: 'A01.4', dtd: 'DTD-002', name: 'Demam paratifoid, tidak spesifik' },
+    { icd: 'A02.0', dtd: 'DTD-003', name: 'Enteritis salmonella' },
+    { icd: 'A02.1', dtd: 'DTD-003', name: 'Septikemia salmonella' },
+    { icd: 'A03.0', dtd: 'DTD-004', name: 'Shigelosis karena Shigella dysenteriae' },
+    { icd: 'A03.9', dtd: 'DTD-004', name: 'Shigelosis, tidak spesifik' },
+    { icd: 'A04.0', dtd: 'DTD-005', name: 'Infeksi Escherichia coli enteropatogenik' },
+    { icd: 'A04.9', dtd: 'DTD-005', name: 'Infeksi usus bakteri, tidak spesifik' },
+    { icd: 'A05.0', dtd: 'DTD-006', name: 'Keracunan makanan stafilokokus' },
+    { icd: 'A05.9', dtd: 'DTD-006', name: 'Keracunan makanan bakteri, tidak spesifik' },
+    { icd: 'A06.0', dtd: 'DTD-007', name: 'Disentri amuba akut' },
+    { icd: 'A06.1', dtd: 'DTD-007', name: 'Amebiasis usus kronis' },
+    { icd: 'A08.0', dtd: 'DTD-008', name: 'Enteritis rotavirus' },
+    { icd: 'A08.1', dtd: 'DTD-008', name: 'Gastroenteropati akut karena agen Norwalk' },
+    { icd: 'A09', dtd: 'DTD-009', name: 'Diare dan gastroenteritis infeksius' },
+    { icd: 'A15.0', dtd: 'DTD-010', name: 'Tuberkulosis paru, dikonfirmasi bakteriologis dan histologis' },
+    { icd: 'A15.1', dtd: 'DTD-010', name: 'Tuberkulosis paru, dikonfirmasi dengan kultur saja' },
+    { icd: 'A15.2', dtd: 'DTD-010', name: 'Tuberkulosis paru, dikonfirmasi histologis saja' },
+    { icd: 'A16.0', dtd: 'DTD-011', name: 'Tuberkulosis paru, tidak dikonfirmasi bakteriologis atau histologis' },
+    { icd: 'A16.1', dtd: 'DTD-011', name: 'Tuberkulosis paru, tanpa pemeriksaan bakteriologis atau histologis' },
+    { icd: 'B01', dtd: 'DTD-050', name: 'Varicella (Cacar air)' },
+    { icd: 'B01.0', dtd: 'DTD-050', name: 'Meningitis varicella' },
+    { icd: 'B05', dtd: 'DTD-055', name: 'Campak' },
+    { icd: 'B05.0', dtd: 'DTD-055', name: 'Campak dengan ensefalitis' },
+    { icd: 'E10.0', dtd: 'DTD-250', name: 'Diabetes melitus tipe 1 dengan koma' },
+    { icd: 'E10.1', dtd: 'DTD-250', name: 'Diabetes melitus tipe 1 dengan ketoasidosis' },
+    { icd: 'E10.9', dtd: 'DTD-250', name: 'Diabetes melitus tipe 1 tanpa komplikasi' },
+    { icd: 'E11.0', dtd: 'DTD-251', name: 'Diabetes melitus tipe 2 dengan koma hiperosmolar' },
+    { icd: 'E11.1', dtd: 'DTD-251', name: 'Diabetes melitus tipe 2 dengan ketoasidosis' },
+    { icd: 'E11.9', dtd: 'DTD-251', name: 'Diabetes melitus tipe 2 tanpa komplikasi' },
+    { icd: 'I10', dtd: 'DTD-401', name: 'Hipertensi esensial (primer)' },
+    { icd: 'I11', dtd: 'DTD-402', name: 'Penyakit jantung hipertensif' },
+    { icd: 'I12', dtd: 'DTD-403', name: 'Penyakit ginjal hipertensif' },
+    { icd: 'I20.0', dtd: 'DTD-410', name: 'Angina tidak stabil' },
+    { icd: 'I21.0', dtd: 'DTD-411', name: 'Infark miokard akut transmural dinding anterior' },
+    { icd: 'I21.9', dtd: 'DTD-411', name: 'Infark miokard akut, tidak spesifik' },
+    { icd: 'I50.0', dtd: 'DTD-428', name: 'Gagal jantung kongestif' },
+    { icd: 'I50.1', dtd: 'DTD-428', name: 'Gagal ventrikel kiri' },
+    { icd: 'I50.9', dtd: 'DTD-428', name: 'Gagal jantung, tidak spesifik' },
+    { icd: 'J00', dtd: 'DTD-460', name: 'Nasofaringitis akut (common cold)' },
+    { icd: 'J01', dtd: 'DTD-461', name: 'Sinusitis akut' },
+    { icd: 'J02', dtd: 'DTD-462', name: 'Faringitis akut' },
+    { icd: 'J06.0', dtd: 'DTD-465', name: 'Laringitis akut' },
+    { icd: 'J06.9', dtd: 'DTD-465', name: 'Infeksi saluran pernapasan atas akut, tidak spesifik' },
+    { icd: 'J18.0', dtd: 'DTD-480', name: 'Bronkopneumonia, tidak spesifik' },
+    { icd: 'J18.1', dtd: 'DTD-480', name: 'Pneumonia lobar, tidak spesifik' },
+    { icd: 'J18.9', dtd: 'DTD-480', name: 'Pneumonia, tidak spesifik' },
+    { icd: 'J45.0', dtd: 'DTD-493', name: 'Asma predominan alergi' },
+    { icd: 'J45.9', dtd: 'DTD-493', name: 'Asma, tidak spesifik' },
+    { icd: 'K29.0', dtd: 'DTD-535', name: 'Gastritis hemoragik akut' },
+    { icd: 'K29.1', dtd: 'DTD-535', name: 'Gastritis akut lainnya' },
+    { icd: 'K35.0', dtd: 'DTD-540', name: 'Apendisitis akut dengan peritonitis generalisata' },
+    { icd: 'K35.8', dtd: 'DTD-540', name: 'Apendisitis akut, tidak spesifik' },
+    { icd: 'N10', dtd: 'DTD-590', name: 'Pielonefritis akut' },
+    { icd: 'N11', dtd: 'DTD-591', name: 'Pielonefritis kronis' },
+    { icd: 'N12', dtd: 'DTD-592', name: 'Nefritis tubulo-interstitial, tidak spesifik akut atau kronis' },
+    { icd: 'O80', dtd: 'DTD-650', name: 'Persalinan tunggal spontan' },
+    { icd: 'O82', dtd: 'DTD-669', name: 'Persalinan tunggal dengan seksio sesarea' },
+    { icd: 'P07.0', dtd: 'DTD-765', name: 'Bayi berat lahir sangat rendah' },
+    { icd: 'P07.1', dtd: 'DTD-765', name: 'Bayi berat lahir rendah lainnya' },
+    { icd: 'S06.0', dtd: 'DTD-850', name: 'Gegar otak' },
+    { icd: 'S72.0', dtd: 'DTD-820', name: 'Fraktur leher femur' }
+  ];
+
+  // ---- Login sederhana (demo) ----
+  const loginView = document.getElementById('loginView');
+  const appView = document.getElementById('appView');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnLogout = document.getElementById('btnLogout');
+
+  function showApp() { loginView.classList.add('hidden'); appView.classList.remove('hidden'); }
+  function showLogin() { appView.classList.add('hidden'); loginView.classList.remove('hidden'); }
+
+  // Simpel: default admin/admin atau gunakan akun terakhir yang disimpan
+  const defaultUser = { username: 'admin', password: 'admin' };
+ btnLogin.addEventListener('click', () => {
+  const u = document.getElementById('loginUsername').value.trim();
+  const p = document.getElementById('loginPassword').value.trim();
+  const saved = JSON.parse(localStorage.getItem('authUser') || 'null');
+  const ok = (saved && u === saved.username && p === saved.password) ||
+             (u === defaultUser.username && p === defaultUser.password);
+  if (ok) {
+    showApp();
+  } else {
+    // tampilkan pesan error
+    alert('Username atau password salah. Silakan coba lagi.');
+  }
+});
+  btnLogout.addEventListener('click', () => { showLogin(); });
+
+  // ---- Tabs ----
+  const tabs = document.getElementById('tabs').querySelectorAll('button');
+  const sections = {
+    input: document.getElementById('tab-input'),
+    stored: document.getElementById('tab-stored'),
+    rl4a: document.getElementById('tab-rl4a'),
+    rl53: document.getElementById('tab-rl53')
+  };
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabs.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.dataset.tab;
+      Object.keys(sections).forEach(k => sections[k].classList.toggle('hidden', k !== key));
+      if (key === 'stored') renderStored();
+      if (key === 'rl4a') renderRL4a();
+      if (key === 'rl53') renderRL53();
+    });
+  });
+
+  // ---- Populate ICD select ----
+  const diagnosaSelect = document.getElementById('diagnosaSelect');
+  function populateICD() {
+    diagnosaSelect.innerHTML = '<option value="">-- Pilih Diagnosa --</option>';
+    icdDatabase.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.icd;
+      opt.textContent = `${item.name} (${item.icd})`;
+      opt.dataset.dtd = item.dtd;
+      opt.dataset.name = item.name;
+      diagnosaSelect.appendChild(opt);
+    });
+  }
+  populateICD();
+
+  // ---- Auto age & auto ICD fields ----
+  const tglLahir = document.getElementById('tglLahir');
+  const usiaInput = document.getElementById('usia');
+  tglLahir.addEventListener('change', () => {
+    const val = tglLahir.value;
+    if (!val) { usiaInput.value = ''; return; }
+    const dob = new Date(val);
+    const now = new Date();
+    let age = now.getFullYear() - dob.getFullYear();
+    const m = now.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    usiaInput.value = age >= 0 ? age : '';
+  });
+
+  const kodeIcd = document.getElementById('kodeIcd');
+  const kodeDtd = document.getElementById('kodeDtd');
+  const diagnosaUtama = document.getElementById('diagnosaUtama');
+  diagnosaSelect.addEventListener('change', () => {
+    const code = diagnosaSelect.value;
+    if (!code) { kodeIcd.value = ''; kodeDtd.value = ''; diagnosaUtama.value=''; return; }
+    const opt = diagnosaSelect.selectedOptions[0];
+    kodeIcd.value = code;
+    kodeDtd.value = opt.dataset.dtd || '';
+    diagnosaUtama.value = opt.dataset.name || '';
+  });
+
+  // ---- Simpan data ----
+  const btnSimpan = document.getElementById('btnSimpan');
+  const btnReset = document.getElementById('btnReset');
+
+  function getFormData() {
+    const data = {
+      rm: document.getElementById('rm').value.trim(),
+      nama: document.getElementById('nama').value.trim(),
+      tglLahir: document.getElementById('tglLahir').value,
+      jk: document.getElementById('jk').value,
+      usia: document.getElementById('usia').value,
+      diagnosaIcd10: document.getElementById('diagnosaSelect').selectedOptions[0]?.dataset.name || '',
+      kodeIcd10: document.getElementById('kodeIcd').value,
+      kodeDtd: document.getElementById('kodeDtd').value,
+      diagnosaUtama: document.getElementById('diagnosaUtama').value,
+      tglMasuk: document.getElementById('tglMasuk').value,
+      tglKeluar: document.getElementById('tglKeluar').value,
+      tipePasien: document.getElementById('tipePasien').value,
+      status: document.getElementById('status').value,
+      kecamatan: document.getElementById('kecamatan').value.trim(),
+      ruangan: document.getElementById('ruangan').value.trim(),
+      kelas: document.getElementById('kelas').value,
+      dpjp: document.getElementById('dpjp').value.trim(),
+      jenisPelanggan: document.getElementById('jenisPelanggan').value,
+      tindakan: document.getElementById('tindakan').value.trim(),
+      jenisTindakan: document.getElementById('jenisTindakan').value,
+      kondisiPulang: document.getElementById('kondisiPulang').value,
+      jenisKunjungan: document.getElementById('jenisKunjungan').value,
+      createdAt: new Date().toISOString()
+    };
+    return data;
+  }
+
+  function validate(data) {
+    const required = [
+      'rm','nama','tglLahir','jk','diagnosaIcd10','kodeIcd10','kodeDtd','tglMasuk','tipePasien'
+    ];
+    const missing = required.filter(k => !data[k]);
+    if (missing.length) {
+      alert('Mohon lengkapi: ' + missing.join(', '));
+      return false;
+    }
+    return true;
+  }
+
+  function saveData(data) {
+    const list = JSON.parse(localStorage.getItem('patients') || '[]');
+    list.push(data);
+    localStorage.setItem('patients', JSON.stringify(list));
+  }
+
+  btnSimpan.addEventListener('click', () => {
+  const data = getFormData();
+  if (!validate(data)) return;
+  saveData(data);
+  // tampilkan animasi notifikasi
+  const notif = document.getElementById('notifSuccess');
+  notif.classList.add('show');
+  setTimeout(() => notif.classList.remove('show'), 2500);
+
+  renderStored();
+  renderRL4a();
+  renderRL53();
+});
+
+  btnReset.addEventListener('click', () => {
+    document.querySelectorAll('#tab-input input, #tab-input select').forEach(el => {
+      if (el.id === 'usia' || el.id === 'kodeIcd' || el.id === 'kodeDtd' || el.id === 'diagnosaUtama') {
+        el.value = '';
+      } else {
+        el.value = '';
+      }
+    });
+  });
+
+  // ---- Data Tersimpan ----
+  const tblStoredBody = document.getElementById('tblStored').querySelector('tbody');
+  const btnRefresh = document.getElementById('btnRefresh');
+  const btnHapusSemua = document.getElementById('btnHapusSemua');
+
+  function renderStored() {
+    const list = JSON.parse(localStorage.getItem('patients') || '[]');
+    tblStoredBody.innerHTML = '';
+    list.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.rm || ''}</td>
+        <td>${row.nama || ''}</td>
+        <td>${row.jk || ''}</td>
+        <td>${row.usia || ''}</td>
+        <td>${row.diagnosaIcd10 || ''}</td>
+        <td>${row.kodeIcd10 || ''}</td>
+        <td>${row.kodeDtd || ''}</td>
+        <td>${row.tglMasuk || ''}</td>
+        <td>${row.tglKeluar || ''}</td>
+        <td>${row.tipePasien || ''}</td>
+        <td>${row.status || ''}</td>
+        <td>${row.kecamatan || ''}</td>
+        <td>${row.ruangan || ''}</td>
+        <td>${row.kelas || ''}</td>
+        <td>${row.dpjp || ''}</td>
+        <td>${row.jenisPelanggan || ''}</td>
+        <td>${row.tindakan || ''}</td>
+        <td>${row.jenisTindakan || ''}</td>
+        <td>${row.kondisiPulang || ''}</td>
+        <td>${row.jenisKunjungan || ''}</td>
+      `;
+      tblStoredBody.appendChild(tr);
+    });
+  }
+  btnRefresh.addEventListener('click', renderStored);
+  btnHapusSemua.addEventListener('click', () => {
+    if (confirm('Hapus semua data pasien?')) {
+      localStorage.removeItem('patients');
+      renderStored();
+      renderRL4a();
+      renderRL53();
+    }
+  });
+
+  // ---- Laporan RL 4a (agregasi ICD per tipe pasien) ----
+  const tblRL4aBody = document.getElementById('tblRL4a').querySelector('tbody');
+
+  function aggregateRL4a(list) {
+    const map = {};
+    list.forEach(r => {
+      const key = r.kodeIcd10 || '';
+      if (!key) return;
+      if (!map[key]) {
+        map[key] = {
+          kodeIcd10: r.kodeIcd10,
+          namaDiagnosa: r.diagnosaIcd10,
+          kodeDtd: r.kodeDtd,
+          rj: 0, ri: 0, igd: 0
+        };
+      }
+      if (r.tipePasien === 'Rawat Jalan') map[key].rj++;
+      else if (r.tipePasien === 'Rawat Inap') map[key].ri++;
+      else if (r.tipePasien === 'IGD') map[key].igd++;
+    });
+    return Object.values(map).sort((a,b) => a.kodeIcd10.localeCompare(b.kodeIcd10));
+  }
+
+  function renderRL4a() {
+    const list = JSON.parse(localStorage.getItem('patients') || '[]');
+    const agg = aggregateRL4a(list);
+    tblRL4aBody.innerHTML = '';
+    agg.forEach(row => {
+      const total = row.rj + row.ri + row.igd;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.kodeIcd10}</td>
+        <td>${row.namaDiagnosa}</td>
+        <td>${row.kodeDtd}</td>
+        <td>${row.rj}</td>
+        <td>${row.ri}</td>
+        <td>${row.igd}</td>
+        <td>${total}</td>
+      `;
+      tblRL4aBody.appendChild(tr);
+    });
+  }
+
+  // ---- Laporan RL 5.3 (agregasi tindakan per tipe pasien) ----
+  const tblRL53Body = document.getElementById('tblRL53').querySelector('tbody');
+
+  function aggregateRL53(list) {
+    const map = {};
+    list.forEach(r => {
+      const key = `${r.jenisTindakan}||${r.tindakan}`.toLowerCase();
+      if (!r.tindakan || !r.jenisTindakan) return;
+      if (!map[key]) {
+        map[key] = {
+          jenisTindakan: r.jenisTindakan,
+          tindakan: r.tindakan,
+          rj: 0, ri: 0, igd: 0
+        };
+      }
+      if (r.tipePasien === 'Rawat Jalan') map[key].rj++;
+      else if (r.tipePasien === 'Rawat Inap') map[key].ri++;
+      else if (r.tipePasien === 'IGD') map[key].igd++;
+    });
+    return Object.values(map).sort((a,b) => a.jenisTindakan.localeCompare(b.jenisTindakan) || a.tindakan.localeCompare(b.tindakan));
+  }
+
+  function renderRL53() {
+    const list = JSON.parse(localStorage.getItem('patients') || '[]');
+    const agg = aggregateRL53(list);
+    tblRL53Body.innerHTML = '';
+    agg.forEach(row => {
+      const total = row.rj + row.ri + row.igd;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.jenisTindakan}</td>
+        <td>${row.tindakan}</td>
+        <td>${row.rj}</td>
+        <td>${row.ri}</td>
+        <td>${row.igd}</td>
+        <td>${total}</td>
+      `;
+      tblRL53Body.appendChild(tr);
+    });
+  }
+
+  // ---- Export CSV helper ----
+  function exportTableToCSV(tableId, filename) {
+    const table = document.getElementById(tableId);
+    const rows = Array.from(table.querySelectorAll('tr'));
+    const csv = rows.map(row => {
+      const cols = Array.from(row.querySelectorAll('th, td')).map(cell => {
+        let txt = cell.textContent.replace(/\r?\n|\r/g, ' ').trim();
+        // Escape quotes
+        if (txt.includes('"') || txt.includes(',') || txt.includes(';')) {
+          txt = '"' + txt.replace(/"/g, '""') + '"';
+        }
+        return txt;
+      });
+      return cols.join(',');
+    }).join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('btnExportRL4a').addEventListener('click', () => {
+    exportTableToCSV('tblRL4a', `RL4a_${new Date().getFullYear()}.csv`);
+  });
+  document.getElementById('btnExportRL53').addEventListener('click', () => {
+    exportTableToCSV('tblRL53', `RL5_3_${new Date().getFullYear()}.csv`);
+  });
+
+  // ---- Init: jika pernah login, langsung tampilkan app ----
+  // Untuk demo, langsung tampilkan agar mudah uji:
+  renderStored();
+  renderRL4a();
+  renderRL53();
+</script>
+</body>
+</html>
